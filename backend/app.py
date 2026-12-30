@@ -13,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 import joblib
 import numpy as np
 from pydantic import BaseModel, field_validator
+from sklearn.exceptions import InconsistentVersionWarning
+import sklearn
 
 # Load environment configuration
 _BASE_DIR = Path(__file__).resolve().parent
@@ -86,9 +88,21 @@ DEFAULT_METRICS: dict[str, Any] = {
     "n_features": 32,
 }
 
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore")
-    _raw_model = joblib.load(_MODEL_PATH)
+try:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", InconsistentVersionWarning)
+        _raw_model = joblib.load(_MODEL_PATH)
+except InconsistentVersionWarning as exc:
+    raise RuntimeError(
+        f"The model was saved with scikit-learn {exc.original_sklearn_version}, "
+        f"but this service has scikit-learn {sklearn.__version__}. "
+        "Install the matching scikit-learn version before starting the API."
+    ) from exc
+except Exception as exc:
+    raise RuntimeError(
+        f"Could not load the model at {_MODEL_PATH} ({type(exc).__name__}). "
+        "Check the model file and its pinned Python dependencies."
+    ) from exc
 
 if isinstance(_raw_model, dict):
     _bundle = dict(_raw_model)
@@ -136,6 +150,8 @@ else:
     }
 
 MODEL = _bundle["model"]
+if hasattr(MODEL, "n_jobs"):
+    MODEL.n_jobs = 1
 MODEL_FEATURE_COLUMNS: list[str] = list(_bundle.get("feature_columns") or _bundle.get("feature_names") or FEATURE_COLUMNS)
 LABEL_MEANING: dict[int, str] = {int(k): str(v) for k, v in _bundle.get("label_meaning", {0: "PHISHING", 1: "LEGITIMATE"}).items()}
 LABEL_MAP: dict[int, str] = LABEL_MEANING
@@ -149,13 +165,18 @@ app = FastAPI(
     description="FastAPI service for real-time phishing detection and multi-source threat intelligence.",
 )
 
-_cors_env = os.getenv("CORS_ORIGINS", "*").strip()
-_origins = ["*"] if (_cors_env == "*" or not _cors_env) else [o.strip() for o in _cors_env.split(",") if o.strip()]
+_cors_env = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173",
+).strip()
+_origins = [origin.strip().rstrip("/") for origin in _cors_env.split(",") if origin.strip()]
+if not _origins or "*" in _origins:
+    raise RuntimeError("CORS_ORIGINS must contain one or more explicit frontend origins; wildcard CORS is disabled.")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

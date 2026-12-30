@@ -34,6 +34,7 @@ export function normalizeInputUrl(value) {
 }
 
 async function postJson(path, payload, label) {
+  if (!API_URL) throw new Error("Backend API URL is not configured.");
   const response = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -61,6 +62,7 @@ export function fetchVirusTotal(rawUrl) {
 }
 
 export async function fetchModelInsights() {
+  if (!API_URL) throw new Error("Backend API URL is not configured.");
   const response = await fetch(`${API_URL}/api/model-insights`);
   if (!response.ok) throw new Error(`Failed to fetch model insights (${response.status})`);
   return response.json();

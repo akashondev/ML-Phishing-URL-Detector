@@ -1,3 +1,4 @@
+#!python3.14
 import sys
 from pathlib import Path
 
