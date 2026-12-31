@@ -13,7 +13,7 @@ export function HomeBentoGrid({ recentScans = [] }) {
   ];
 
   return (
-    <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <>
       <Card>
         <CardHeader className="flex items-center justify-between gap-3">
           <div>
@@ -70,6 +70,6 @@ export function HomeBentoGrid({ recentScans = [] }) {
           </p>
         </CardContent>
       </Card>
-    </section>
+    </>
   );
 }

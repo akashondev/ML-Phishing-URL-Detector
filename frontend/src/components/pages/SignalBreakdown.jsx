@@ -14,12 +14,12 @@ const SIGNAL_ORDER = [
   "IsTyposquatSuspected",
 ];
 
-export function SignalBreakdown({ signals, loading = false }) {
+export function SignalBreakdown({ signals, loading = false, className = "" }) {
   const byName = new Map((Array.isArray(signals) ? signals : []).map((signal) => [signal.name, signal]));
   const rows = SIGNAL_ORDER.map((name) => byName.get(name)).filter(Boolean);
 
   return (
-    <Card className="min-w-0 p-3 sm:p-4 lg:flex lg:h-full lg:flex-col">
+    <Card className={`min-w-0 p-3 sm:p-4 lg:flex lg:h-full lg:flex-col ${className}`}>
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3 border-b border-[#F0F2F1] pb-2">
         <h3 className="font-mono text-xs font-semibold tracking-wide text-[#195742]">// signal breakdown</h3>
         <span className="font-mono text-[10px] text-[#73787C]">10 URL FEATURES</span>
