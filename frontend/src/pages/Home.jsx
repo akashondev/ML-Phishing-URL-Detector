@@ -134,7 +134,7 @@ export function Home() {
       </section>
 
       {loading && (
-        <section className="grid grid-cols-1 items-start gap-4 animate-fade-in lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section className="grid grid-cols-1 items-start gap-4 animate-fade-in lg:items-stretch lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <Card className="flex min-w-0 items-center gap-3 border-[#CCFBF1] p-4 text-sm text-[#195742]">
             <LoaderCircle className="h-5 w-5 shrink-0 animate-spin" />
             <span>Analyzing the URL with the machine learning model…</span>
@@ -144,7 +144,7 @@ export function Home() {
       )}
 
       {result && !loading && (
-        <section aria-live="polite" className="grid grid-cols-1 items-start gap-4 animate-fade-in lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section aria-live="polite" className="grid grid-cols-1 items-start gap-4 animate-fade-in lg:items-stretch lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div className="grid min-w-0 content-start gap-4">
             <ScanResultOverview result={result} />
             <VirusTotalCard result={result.virustotal} loading={virusTotalLoading} />

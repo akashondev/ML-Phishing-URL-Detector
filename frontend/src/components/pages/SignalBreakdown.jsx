@@ -19,8 +19,8 @@ export function SignalBreakdown({ signals, loading = false }) {
   const rows = SIGNAL_ORDER.map((name) => byName.get(name)).filter(Boolean);
 
   return (
-    <Card className="min-w-0 p-3 sm:p-4">
-      <div className="mb-2 flex items-center justify-between gap-3 border-b border-[#F0F2F1] pb-2">
+    <Card className="min-w-0 p-3 sm:p-4 lg:flex lg:h-full lg:flex-col">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-3 border-b border-[#F0F2F1] pb-2">
         <h3 className="font-mono text-xs font-semibold tracking-wide text-[#195742]">// signal breakdown</h3>
         <span className="font-mono text-[10px] text-[#73787C]">10 URL FEATURES</span>
       </div>
@@ -28,7 +28,7 @@ export function SignalBreakdown({ signals, loading = false }) {
       {loading ? (
         <p className="py-3 font-mono text-xs text-[#73787C]">Reading URL indicators…</p>
       ) : rows.length === SIGNAL_ORDER.length ? (
-        <ul>
+        <ul className="lg:flex lg:flex-1 lg:flex-col lg:justify-between">
           {rows.map((signal) => {
             const numeric = signal.name === "NoOfSubDomain" || signal.name === "URLLength";
             const Icon = signal.risky ? AlertTriangle : numeric ? Minus : Check;
