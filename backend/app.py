@@ -27,7 +27,6 @@ load_dotenv(dotenv_path=_ENV_PATH if _ENV_PATH.exists() else None)
 
 from enrichment import check_dns, check_virustotal, check_whois, get_fast_enrichment
 from feature_extractor import FEATURE_NAMES, extract_features_detail
-from holistic import calculate_holistic_verdict
 
 FEATURE_COLUMNS = FEATURE_NAMES
 
@@ -304,37 +303,6 @@ class TyposquatInfo(BaseModel):
     reason: Optional[str] = None
 
 
-class SourceBreakdown(BaseModel):
-    name: str
-    weight: float
-    effective_weight: Optional[float] = None
-    risk_score: Optional[float] = None
-    risk_percentage: Optional[float] = None
-    contribution: float = 0.0
-    contribution_percentage: float = 0.0
-    status: str
-    detail: Optional[str] = None
-    probability_legitimate: Optional[float] = None
-    probability_phishing: Optional[float] = None
-    available: Optional[bool] = None
-    risk: Optional[float] = None
-    base_weight: Optional[float] = None
-    note: Optional[str] = None
-
-
-class HolisticVerdict(BaseModel):
-    verdict: str
-    risk_score: float
-    risk_percentage: float = 0.0
-    confidence: float
-    summary: str
-    sources: list[SourceBreakdown]
-    score: Optional[float] = None
-    label: Optional[str] = None
-    overrides_applied: list[str] = []
-    warnings: list[str] = []
-
-
 class ScanResponse(BaseModel):
     url: str
     is_phishing: bool
@@ -358,7 +326,6 @@ class ScanResponse(BaseModel):
     domain: Optional[str] = None
     tld: Optional[str] = None
     signals: list[SignalItem] = []
-    holistic: Optional[HolisticVerdict] = None
     virustotal: Optional[VirusTotalResult] = None
     whois: Optional[WhoisResult] = None
     dns: Optional[DnsResult] = None
@@ -371,7 +338,6 @@ class EnrichResponse(BaseModel):
     virustotal: VirusTotalResult
     whois: WhoisResult
     dns: DnsResult
-    holistic: HolisticVerdict
 
 
 class PredictResponse(BaseModel):
@@ -391,7 +357,6 @@ class PredictResponse(BaseModel):
     virustotal: Optional[VirusTotalResult] = None
     whois: Optional[WhoisResult] = None
     dns: Optional[DnsResult] = None
-    holistic: Optional[HolisticVerdict] = None
     raw_prob_phishing: Optional[float] = None
     raw_prob_legitimate: Optional[float] = None
     adjusted_prob_phishing: Optional[float] = None
@@ -401,7 +366,6 @@ class PredictResponse(BaseModel):
     domain: Optional[str] = None
     tld: Optional[str] = None
     signals: list[SignalItem] = []
-    holistic: Optional[HolisticVerdict] = None
 
 
 class HealthResponse(BaseModel):
@@ -522,7 +486,6 @@ def predict_url(url: str, trained_model: Any = MODEL) -> dict[str, Any]:
         "tld": tld_str,
         "signals": signals,
     }
-    ret["holistic"] = calculate_holistic_verdict(ret)
     return ret
 
 
@@ -584,16 +547,14 @@ def _fetch_enrichment(norm_url: str) -> tuple[dict[str, Any], dict[str, Any], di
 
 @app.post("/api/enrich", response_model=EnrichResponse, tags=["Enrichment"])
 def enrich(req: URLRequest) -> EnrichResponse:
-    """Stage 2: Multi-source threat enrichment querying VirusTotal, WHOIS, DNS, and Holistic score."""
+    """Stage 2: Multi-source threat enrichment querying VirusTotal, WHOIS, and DNS."""
     try:
         norm = req.url
         ml_data = predict_url(norm)
         vt_data, whois_data, dns_data = get_fast_enrichment(norm)
-        holistic_data = calculate_holistic_verdict(ml_data, vt_data, whois_data, dns_data)
         ml_data["virustotal"] = VirusTotalResult(**vt_data)
         ml_data["whois"] = WhoisResult(**whois_data)
         ml_data["dns"] = DnsResult(**dns_data)
-        ml_data["holistic"] = HolisticVerdict(**holistic_data)
         return EnrichResponse(
             url=norm,
             domain=ml_data.get("domain"),
@@ -601,7 +562,6 @@ def enrich(req: URLRequest) -> EnrichResponse:
             virustotal=VirusTotalResult(**vt_data),
             whois=WhoisResult(**whois_data),
             dns=DnsResult(**dns_data),
-            holistic=HolisticVerdict(**holistic_data),
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Enrichment error: {exc}")
@@ -614,14 +574,11 @@ def predict(req: URLRequest) -> PredictResponse:
         norm = req.url
         p = predict_url(norm)
         vt_data, whois_data, dns_data = _fetch_enrichment(norm)
-        holistic_data = calculate_holistic_verdict(p, vt_data, whois_data, dns_data)
-        p.pop("holistic", None)
         return PredictResponse(
             **p,
             virustotal=VirusTotalResult(**vt_data),
             whois=WhoisResult(**whois_data),
             dns=DnsResult(**dns_data),
-            holistic=HolisticVerdict(**holistic_data),
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Prediction error: {exc}")
